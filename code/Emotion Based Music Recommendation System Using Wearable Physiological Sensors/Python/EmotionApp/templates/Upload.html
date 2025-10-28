@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Emotion Based Music Recommendation System</title>
+    <style>
+        body { font-family: Helvetica, sans-serif; }
+        h2, h3 { margin-top: 0; }
+        form { margin-top: 15px; }
+        form > input { margin-right: 15px; }
+        #results {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 150px;
+            padding: 10px;
+            border: 1px solid #000;
+            background: #ccc;
+            text-align: center;
+        }
+        #results img {
+            width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Emotion Based Music Recommendation System</h1>
+    <h3>Demonstrates simple 320x240 capture & display</h3>
+
+    <div id="my_camera"></div>
+    <div id="results">Your captured image will appear here...</div>
+
+    <!-- Include the Webcam.js JavaScript Library -->
+    <script type="text/javascript" src="{% static 'webcam.min.js' %}"></script>
+
+    <!-- Configure and attach camera -->
+    <script>
+        Webcam.set({
+            width: 320,
+            height: 240,
+            image_format: 'jpeg',
+            jpeg_quality: 90
+        });
+        Webcam.attach('#my_camera');
+    </script>
+
+    <!-- Button for taking snapshot -->
+    <form>
+        <input type="button" value="Take Snapshot" onclick="take_snapshot()">
+        <div id="sr">Server Response</div>
+    </form>
+
+    <script>
+        function take_snapshot() {
+            Webcam.snap(function (data_uri) {
+                // Display the captured image in the results div
+                document.getElementById('results').innerHTML =
+                    '<h2>Captured Image:</h2>' +
+                    '<img id="capturedImage" src="' + data_uri + '"/>';
+
+                // Send the image to the server
+                var request = new XMLHttpRequest();
+                var encodedData = encodeURIComponent(data_uri);
+                request.open("GET", "http://127.0.0.1:8000/WebCam?mytext=" + encodedData);
+
+                request.onreadystatechange = function () {
+                    if (this.readyState === 4 && this.status === 200) {
+                        document.getElementById("sr").innerHTML = this.responseText;
+                    }
+                };
+                request.send();
+            });
+        }
+
+        function saveSnap() {
+            var capturedImage = document.getElementById("capturedImage");
+            if (!capturedImage) {
+                alert("No image captured yet!");
+                return;
+            }
+
+            var imageSrc = capturedImage.src;
+            var request = new XMLHttpRequest();
+            var encodedImage = encodeURIComponent(imageSrc);
+            request.open("GET", "http://127.0.0.1:8000/WebCam?mytext=" + encodedImage);
+
+            request.onreadystatechange = function () {
+                if (this.readyState === 4 && this.status === 200) {
+                    document.getElementById("sr").innerHTML = this.responseText;
+                }
+            };
+            request.send();
+        }
+    </script>
+
+    <!-- Form to submit the image for emotion detection -->
+    <form name="f1" method="post" action="{% url 'DetectEmotion' %}">
+        {% csrf_token %}
+        <br/>
+        <input type="submit" value="Detect Emotion">
+    </form>
+
+</body>
+</html>
